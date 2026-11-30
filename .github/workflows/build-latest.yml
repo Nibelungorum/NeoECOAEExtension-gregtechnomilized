@@ -25,6 +25,9 @@ jobs:
       - name: Restore pinned dependencies
         run: python3 tools/compat/bootstrap.py --gto
 
+      - name: Generate Minecraft data
+        run: bash gradlew --no-daemon -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 runData
+
       - name: Build JARs
         run: bash gradlew --no-daemon -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 jar sourcesJar
 
