@@ -1,0 +1,45 @@
+name: Build latest GTO jars
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/heads/1.20.1-GTO
+          persist-credentials: false
+
+      - name: Set up JDK 21 for compilation and JDK 17 for Gradle
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            17
+
+      - name: Restore pinned dependencies
+        run: python3 tools/compat/bootstrap.py --gto
+
+      - name: Build JARs
+        run: bash gradlew --no-daemon -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 jar sourcesJar
+
+      - name: Verify JARs
+        id: jars
+        run: |
+          python3 tools/compat/check_artifacts.py --release-only --with-sources
+          version=$(awk -F= '$1 == "mod_version" {print $2}' gradle.properties)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Upload verified JARs
+        uses: actions/upload-artifact@v4
+        with:
+          name: neoecoae-gto-latest
+          path: |
+            build/libs/neoecoae-${{ steps.jars.outputs.version }}.jar
+            build/libs/neoecoae-${{ steps.jars.outputs.version }}-sources.jar
+          if-no-files-found: error
